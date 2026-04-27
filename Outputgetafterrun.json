@@ -1,0 +1,24 @@
+Before inetrrupt add output:
+
+draft is ready
+send email this is our first draft
+result {
+  "messages": [
+    {
+      "lc": 1,
+      "type": "constructor",
+      "id": [
+        "langchain_core",
+        "messages",
+        "HumanMessage"
+      ],
+      "kwargs": {
+        "content": "Write a email to my boss about the progress of the project.",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "id": "150d1e8b-dfba-4819-90a6-e5d3850ec057"
+      }
+    }
+  ],
+  "firstdraft": "this is our first draft"
+}
