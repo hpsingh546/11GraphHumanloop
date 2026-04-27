@@ -9,11 +9,11 @@ import {
   StateGraph,
 } from "@langchain/langgraph";
 import readline from "node:readline/promises";
-import { json } from "node:stream/consumers";
 
 const stateAnnotaton = Annotation.Root({
   ...MessagesAnnotation.spec,
   firstdraft: Annotation<string>,
+  approved: Annotation<boolean>,
 });
 async function draft(state: typeof stateAnnotaton.State) {
   console.log("draft is ready");
@@ -21,16 +21,19 @@ async function draft(state: typeof stateAnnotaton.State) {
   return { firstdraft: "this is our first draft" };
 }
 
-async function send(state: typeof stateAnnotaton.State) {
-  console.log("doing some work before sending email");
+function approval(state: typeof stateAnnotaton.State) {
   const approved = interrupt("Do you approve this action? yes/no");
-  if (approved === true) {
-    console.log("sending email done", approved);
+  if (approved === "true") return { approved: true };
+  else return { approved: false };
+}
+async function send(state: typeof stateAnnotaton.State) {
+  if (state.approved === true) {
+    console.log("sending email done", state.approved);
     return {
       messages: [{ role: "assistant", content: "email sent successfully" }],
     };
   } else {
-    console.log("approved", approved);
+    console.log("approved", state.approved);
     return {
       messages: [
         { role: "assistant", content: "you reejted to send the email" },
@@ -41,8 +44,11 @@ async function send(state: typeof stateAnnotaton.State) {
 const graph = new StateGraph(stateAnnotaton)
   .addNode("draft", draft)
   .addNode("send", send)
+  .addNode("approval", approval)
   .addEdge(START, "draft")
-  .addEdge("draft", "send")
+  .addEdge("draft", "approval")
+  .addEdge("approval", "send")
+
   .addEdge("send", END);
 const app = graph.compile({ checkpointer: new MemorySaver() });
 
@@ -65,7 +71,7 @@ async function main() {
       ],
     };
     if (interuptArray.length) {
-      input = new Command({ resume: query == "yes" ? true : "false" });
+      input = new Command({ resume: query == "yes" ? "true" : "false" });
     }
 
     const result = await app.invoke(input, {
